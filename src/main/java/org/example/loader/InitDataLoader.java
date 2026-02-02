@@ -13,15 +13,12 @@ public class InitDataLoader {
     private final Graph graph;
 
     public InitDataLoader(String  filePath) {
-        Path dir = Path.of("E:\\uni\\ds and algo\\TA\\fraud\\src\\main\\java\\org\\example\\data");
-        this.path = dir;
-        this.graph = new Graph(null);
+        this.path = Path.of(filePath);
+        this.graph = new Graph(100000);
     }
 
-    public void load() {
-        String[] split= path.getFileName().toString().split(".");
-        System.out.print(split.length);
-//        String format = split[split.length-1];
+    public Graph load() {
+
         try (BufferedReader br = Files.newBufferedReader(path)) {
             String line;
             boolean firstLine = true;
@@ -32,26 +29,29 @@ public class InitDataLoader {
                     continue;
                 }
 
-                Integer weight = null;
-                String[] cols = line.split(" ");
+                int weight = 1;
+                String[] cols = line.trim().split("\\s+");
                 if (cols.length == 3)
                     weight = Integer.parseInt(cols[2]);
-                graph.addEdge(Long.parseLong(cols[0]), Long.parseLong(cols[1]),weight);
+                graph.addEdge(Integer.parseInt(cols[0]), Integer.parseInt(cols[1]),weight);
             }
-            graph.printGraph();
+//            graph.printGraph();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-
+        return graph;
     }
 
     public static void main(String[] args) {
-        InitDataLoader init1 = new InitDataLoader("socfb-Caltech36\\socfb-Caltech36.mtx");
-        InitDataLoader init2 = new InitDataLoader("facebook_combined.txt\\facebook_combined.txt");
+        InitDataLoader init1 = new InitDataLoader("E:\\uni\\ds and algo\\TA\\fraud\\src\\main\\java\\org\\example\\data\\socfb-Caltech36\\socfb-Caltech36.mtx");
+        InitDataLoader init2 = new InitDataLoader("E:\\uni\\ds and algo\\TA\\fraud\\src\\main\\java\\org\\example\\data\\facebook_combined.txt\\facebook_combined.txt");
 //        InitDataLoader init = new InitDataLoader("");
 
-        init1.load();
-        init2.load();
+        Graph g = init1.load();
+        g.printGraph();
+        System.out.println("///////////////");
+        g = init2.load();
+        g.printGraph();
 //        System.out.println(("kjdasfnksjdf"));
     }
 }

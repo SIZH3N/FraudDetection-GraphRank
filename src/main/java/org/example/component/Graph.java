@@ -3,38 +3,38 @@ package org.example.component;
 import java.util.ArrayList;
 import java.util.List;
 
-// TODO: set the frauds, first by setting a random seed and detecting the other based on the seed [+]
-// TODO: find the maximum number of neighbors for the frauds [+]
-// TODO: set the M parameter for number of frauds based on the graph size
-// TODO: implement the func for weighted graphs (ask farid for more information)
-// TODO: check if disconnected graph works
-// TODO: func for graph input
-
+/**
+ * Directed graph implementation using adjacency lists.
+ * Designed for PageRank / Personalized PageRank algorithms.
+ */
 public class Graph {
-    private final long maxLength = 10000;
-    private long edgeCount;
-    private long numberOfPages;
-    private long vertexNumber;
-    private boolean[][] adjacencyMatrix;
-    private GraphNode[] inEdgeList; // like U matrix
-    private GraphNode[] outEdgeList; // like T matrix
 
+    private final int maxVertices;
+    private int edgeCount;
+    private int vertexCount;
 
-    public Graph(Long numberOfPages) {
-        if (numberOfPages == null) {
-            numberOfPages = maxLength;
+    private final GraphNode[] inEdgeList;
+    private final GraphNode[] outEdgeList;
+
+    public Graph(int maxVertices) {
+        if (maxVertices <= 0) {
+            throw new IllegalArgumentException("Vertex count must be positive");
         }
-//        adjacencyMatrix = new boolean[Math.toIntExact(numberOfPages)][Math.toIntExact(numberOfPages)];
-        inEdgeList = new GraphNode[Math.toIntExact(numberOfPages)];
-        outEdgeList = new GraphNode[Math.toIntExact(numberOfPages)];
-        for (int i = 0; i < inEdgeList.length; i++) {
+
+        this.maxVertices = maxVertices;
+        this.edgeCount = 0;
+        this.vertexCount = 0;
+
+        inEdgeList = new GraphNode[maxVertices];
+        outEdgeList = new GraphNode[maxVertices];
+
+        for (int i = 0; i < maxVertices; i++) {
             inEdgeList[i] = new GraphNode();
             outEdgeList[i] = new GraphNode();
         }
-        this.numberOfPages = numberOfPages;
-        this.edgeCount = 0;
-        this.vertexNumber =0 ;
     }
+
+    /* ===================== Getters ===================== */
 
     public GraphNode[] getInEdgeList() {
         return inEdgeList;
@@ -44,86 +44,105 @@ public class Graph {
         return outEdgeList;
     }
 
-    public Long getNumberOfPages() {
-        return numberOfPages;
-    }
-
-    public long getEdgeCount() {
+    public int getEdgeCount() {
         return edgeCount;
     }
-    public long getVertexNumber(){return vertexNumber;}
 
-    public void addEdge(long from, long to, Integer edgeWeight) {
-//        System.out.println(this.inEdgeList[0] );
-        int weight = 1;
-        if (edgeWeight != null) {
-            weight = edgeWeight;
+    public int getVertexCount() {
+        return vertexCount;
+    }
+
+    /* ===================== Core Logic ===================== */
+
+    public void addEdge(int from, int to) {
+        addEdge(from, to, 1);
+    }
+
+    public void addEdge(int from, int to, int weight) {
+        validateVertex(from);
+        validateVertex(to);
+
+        // prevent duplicate edges
+        if (outEdgeList[from].hasNeighbour(to)) {
+            return;
         }
-        this.inEdgeList[(int) to].neighbours.add(new Edge(from, weight));
-        this.outEdgeList[(int) from].neighbours.add(new Edge(to, weight));
-        this.edgeCount++;  // TODO: add weight for each edge
-        if (vertexNumber < from )
-            vertexNumber = from;
-        if (vertexNumber < to)
-            vertexNumber = to;
+
+        inEdgeList[to].neighbours.add(new Edge(from, weight));
+        outEdgeList[from].neighbours.add(new Edge(to, weight));
+
+        edgeCount++;
+        updateVertexCount(from, to);
     }
 
-    private void createEdgeList() {
-//        for (int i = 0; i < adjacencyMatrix.length; i++) {
-//            for (int j = 0; j < adjacencyMatrix[i].length; j++) {
-//                if (adjacencyMatrix[i][j]) {
-//                    inEdgeList[i].neighbours.add(j);
-//                    outEdgeList[j].neighbours.add(i);
-//                    edgeCount ++;  // TODO: add weight for each edge
-//                }
-//            }
-//        }
-
-        calculateEdgeWeights();
-    }
-
-    private void calculateEdgeWeights() {
-        for (int i = 0; i < inEdgeList.length; i++) {
-            if (inEdgeList[i].neighbours.size() > 0)
-                inEdgeList[i].weight = (float) 1 / inEdgeList[i].neighbours.size();
-            if (outEdgeList[i].neighbours.size() > 0)
-                outEdgeList[i].weight = (float) 1 / outEdgeList[i].neighbours.size();
+    private void validateVertex(int v) {
+        if (v < 0 || v >= maxVertices) {
+            throw new IndexOutOfBoundsException("Vertex id out of range: " + v);
         }
     }
 
+    private void updateVertexCount(int from, int to) {
+        vertexCount = Math.max(vertexCount, Math.max(from, to) + 1);
+    }
+
+    // debug
     public void printGraph() {
-        System.out.println("Number of pages: " + numberOfPages);
-        System.out.println("Edge count: " + edgeCount);
-        for (int i = 0; i < inEdgeList.length; i++) {
-            if (inEdgeList[i].neighbours.isEmpty() && outEdgeList[i].neighbours.isEmpty()) continue;
-            System.out.println(i + " " + inEdgeList[i].neighbours.size() + "  " + outEdgeList[i].neighbours.size());
+        System.out.println("Vertices: " + vertexCount);
+        System.out.println("Edges: " + edgeCount);
+
+        for (int i = 0; i < vertexCount; i++) {
+            if (inEdgeList[i].neighbours.isEmpty()
+                    && outEdgeList[i].neighbours.isEmpty()) {
+                continue;
+            }
+
+            System.out.println(
+                    i + " | in: " + inEdgeList[i].neighbours.size()
+                            + " | out: " + outEdgeList[i].neighbours.size()
+            );
         }
+    }
+
+    public static void main(String[] args) {
+
+        Graph graph = new Graph(10);
+
+        graph.addEdge(0, 1);
+        graph.addEdge(0, 2);
+        graph.addEdge(1, 2);
+        graph.addEdge(2, 0);
+        graph.addEdge(2, 3);
+        graph.addEdge(3, 3); // self-loop
+
+        // duplicate edge (should be ignored)
+        graph.addEdge(0, 1);
+
+        graph.printGraph();
+
+        System.out.println("\nCheck adjacency:");
+        System.out.println("Out degree of 0: " + graph.getOutEdgeList()[0].neighbours.size());
+        System.out.println("In degree of 2: " + graph.getInEdgeList()[2].neighbours.size());
     }
 }
+
+//Supporting Classes
+
 class GraphNode {
-    public List<Edge> neighbours;
-    public float weight;
-    public int edgeWeight;
+    final List<Edge> neighbours = new ArrayList<>();
 
-    public GraphNode() {
-        this.neighbours = new ArrayList<Edge>();
-        this.weight = 0;
-        this.edgeWeight = 1;
-    }
-
-    public void setWeight(int weight) {
-        this.edgeWeight = weight;
+    boolean hasNeighbour(int id) {
+        for (Edge e : neighbours) {
+            if (e.id == id) return true;
+        }
+        return false;
     }
 }
 
 class Edge {
-    public Long id;
-    public int weight;
+    final int id;
+    final int weight;
 
-    public Edge(Long id, Integer weight) {
+    Edge(int id, int weight) {
         this.id = id;
         this.weight = weight;
     }
 }
-
-
