@@ -2,11 +2,9 @@ package org.example.component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
-/**
- * Directed graph implementation using adjacency lists.
- * Designed for PageRank / Personalized PageRank algorithms.
- */
+
 public class Graph {
 
     private final int maxVertices;
@@ -34,7 +32,7 @@ public class Graph {
         }
     }
 
-    /* ===================== Getters ===================== */
+    //Getters
 
     public GraphNode[] getInEdgeList() {
         return inEdgeList;
@@ -52,7 +50,7 @@ public class Graph {
         return vertexCount;
     }
 
-    /* ===================== Core Logic ===================== */
+    //Logic
 
     public void addEdge(int from, int to) {
         addEdge(from, to, 1);
@@ -100,6 +98,46 @@ public class Graph {
                             + " | out: " + outEdgeList[i].neighbours.size()
             );
         }
+    }
+
+    public GraphDTO toDTO(int[] topKFrauds, boolean[] fraudByThreshold) {
+        GraphDTO dto = new GraphDTO();
+        Random rand = new Random();
+
+        List<Integer> topKList = new ArrayList<>();
+        if (topKFrauds != null) {
+            for (int id : topKFrauds) topKList.add(id);
+        }
+
+        for (int i = 0; i < vertexCount; i++) {
+            GraphDTO.NodeDTO n = new GraphDTO.NodeDTO();
+            n.key = String.valueOf(i);
+            n.attributes.put("label", "Node " + i);
+            n.attributes.put("x", rand.nextDouble() * 1000);
+            n.attributes.put("y", rand.nextDouble() * 1000);
+
+            if (topKList.contains(i)) {
+                n.attributes.put("color", "#FF0000");
+                n.attributes.put("size", 12);
+                n.attributes.put("label", "CRITICAL FRAUD: " + i);
+            } else if (fraudByThreshold != null && i < fraudByThreshold.length && fraudByThreshold[i]) {
+                n.attributes.put("color", "#FFA500");
+                n.attributes.put("size", 8);
+            } else {
+                n.attributes.put("color", "#3b82f6");
+                n.attributes.put("size", 4);
+            }
+
+            dto.nodes.add(n);
+
+            for (Edge edge : outEdgeList[i].neighbours) {
+                GraphDTO.EdgeDTO e = new GraphDTO.EdgeDTO();
+                e.source = String.valueOf(i);
+                e.target = String.valueOf(edge.id);
+                dto.edges.add(e);
+            }
+        }
+        return dto;
     }
 
     public static void main(String[] args) {

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>front</title>
+  </head>
+  <body>
+    <div id="controls" style="position: absolute; top: 10px; left: 10px; z-index: 10; background: rgba(255,255,255,0.9); padding: 15px; border-radius: 8px; width: 320px; font-family: sans-serif;">
+      <h3 style="margin-top:0">Graph Settings</h3>
+
+      <label>File Path:</label>
+      <input type="text" id="filePath" placeholder="E:\data\file.txt" style="width: 100%; margin-bottom: 10px;">
+
+      <hr>
+      <label>Iterations:</label>
+      <input type="number" id="iterations" value="10" style="width: 50px;">
+
+      <label>Decay Factor:</label>
+      <input type="number" id="decay" value="0.85" step="0.01" style="width: 50px;">
+
+      <br><br>
+      <label>Top K:</label>
+      <input type="number" id="topK" value="5" style="width: 40px;">
+
+      <label>Threshold:</label>
+      <input type="number" id="threshold" value="0.001" step="0.0001" style="width: 60px;">
+
+      <hr>
+      <label>Norm:</label>
+      <input type="number" id="norm" value="0.000001" step="0.0000001" style="width: 100px">
+
+      <hr>
+      <label>Manual Fraud Selection?</label>
+      <select id="fraudMode" onchange="toggleManualInput()">
+        <option value="random">Random (Automatic)</option>
+        <option value="manual">Manual Entry</option>
+      </select>
+
+      <div id="manualSection" style="display:none; margin-top:10px;">
+        <label>Fraud IDs (comma separated):</label>
+        <input type="text" id="fraudIds" placeholder="1, 45, 102">
+      </div>
+
+      <button id="loadBtn" style="width:100%; margin-top:15px; background:#3b82f6; color:white; border:none; padding:10px; cursor:pointer;">Run Analysis</button>
+    </div>
+
+    <script>
+      function toggleManualInput() {
+        const mode = document.getElementById('fraudMode').value;
+        document.getElementById('manualSection').style.display = mode === 'manual' ? 'block' : 'none';
+      }
+    </script>
+    <div id="sigma-container" style="width: 100vw; height: 100vh; background: #57695c;"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

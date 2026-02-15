@@ -1,22 +1,20 @@
 package org.example.component;
 
-import java.sql.PreparedStatement;
-import java.sql.Struct;
 import java.util.Arrays;
 import java.util.Random;
 
 public class Seed {
+    final int defaultNumber = 100;
+    public double[] rank(Graph graph, int iterations, double decayFactor) {
 
-    public double[] rank(Graph graph, int iterations, float decayFactor) {
-
-        int n = Math.toIntExact(graph.getVertexCount());
+        int n = (graph.getVertexCount());
         GraphNode[] in = graph.getInEdgeList();
         GraphNode[] out = graph.getOutEdgeList();
 
         double[] oldRank = new double[n];
         double[] newRank = new double[n];
 
-        Arrays.fill(oldRank, 1.0f / n);
+        Arrays.fill(oldRank, (double) defaultNumber / n);
 
         double fixedValue = (1 - decayFactor) / n;
 
@@ -25,7 +23,7 @@ public class Seed {
                 double sum = 0;
 
                 for (Edge e : in[j].neighbours) {
-                    int i = Math.toIntExact(e.id);
+                    int i = (e.id);
                     int outDegree = out[i].neighbours.size();
                     if (outDegree > 0) {
                         sum += oldRank[i] / outDegree;
@@ -41,7 +39,7 @@ public class Seed {
         return normalize(oldRank);
     }
 
-    public double[] rank(Graph graph, int iterations, float decayFactor, double[] v) {
+    public double[] rank(Graph graph, int iterations, double decayFactor, double[] v,double epsilon) {
         int n = Math.toIntExact(graph.getVertexCount());
 
         if (v.length != n)
@@ -55,23 +53,40 @@ public class Seed {
 
         System.arraycopy(v, 0, oldRank, 0, n);
 
-        for (int it = 0; it < iterations; it++) {
+        int iterationCount = 0;
+        boolean converged = false;
+
+//        for (int it = 0; it < iterations; it++) {
+        while(iterationCount < iterations && !converged){
+            double l1Norm = 0;
+            System.out.println("*****************iteration number: "+iterationCount);
             for (int j = 0; j < n; j++) {
                 double sum = 0;
+//                TODO:  اضافه کردن ضریب همگرایی
 
                 for (Edge e : in[j].neighbours) {
                     int i = Math.toIntExact(e.id);
+//                    if (oldRank[j] <= oldRank[i] * 1.05) continue;
                     int outDegree = out[i].neighbours.size();
+                    if (oldRank[i] != 0)
+                        System.out.println("from" + i + "(" + oldRank[i] + ")to" + j + "(" + oldRank[j] + ")");
                     if (outDegree > 0) {
-                        sum += oldRank[i] / outDegree;
+                        double temp = oldRank[i] / ((double) outDegree);
+//                    System.out.println(temp);
+                        sum += temp;
                     }
                 }
 
-                newRank[j] = decayFactor * sum + (1 - decayFactor) * v[j];
-            }
+                newRank[j] = decayFactor * sum + (1.0 - decayFactor) * v[j];
 
+                l1Norm+=Math.abs(newRank[j]-oldRank[j]);
+            }
+            if (l1Norm < (epsilon/n))
+                converged = true;
             System.arraycopy(newRank, 0, oldRank, 0, n);
+            iterationCount+=1;
         }
+        System.out.println("number of iterations: "+iterationCount);
 
         return normalize(oldRank);
     }
@@ -80,8 +95,8 @@ public class Seed {
     private double[] normalize(double[] result) {
 
         double sum = 0.0;
-        for (int i = 0; i < result.length; i++) {
-            sum += result[i];
+        for (double v : result) {
+            sum += v;
         }
         if (sum == 0 )
             throw new IllegalArgumentException("normalizing 0 vector");
@@ -98,8 +113,8 @@ public class Seed {
 
         for (int i = 0; i < fraudNumber; ) {
             int p = rand.nextInt(graph.getVertexCount());
-            if (result[p] != 1) {
-                result[p] = 1;
+            if (result[p] != defaultNumber) {
+                result[p] = defaultNumber;
                 i++;
             }
         }
@@ -108,11 +123,32 @@ public class Seed {
 
     }
 
+    public double[] setFirstFrauds(int[] fraudsID , Graph graph){
+        double[] result = new double[graph.getVertexCount()];
+        Arrays.fill(result, 0);
+        for (int j : fraudsID) {
+            result[j] = defaultNumber;
+        }
+        return normalize(result);
+    }
+
+    public void printFirstFrauds(double[] scores,Graph graph){
+        System.out.println("\n=== First Frauds ===");
+        GraphNode[] in = graph.getInEdgeList();
+        GraphNode[] out = graph.getOutEdgeList();
+        for (int i = 0 ;i < scores.length;i++){
+            if (scores[i] != 0)
+                System.out.println(i+"is first fraud with "+in[i].neighbours.size()+"in edge and "+out[i].neighbours.size()+" out edge");
+        }
+    }
+
+
     public boolean[] detectFraud(double[] scores, double threshold) {
         boolean[] fraudLabel = new boolean[scores.length];
+        int size = scores.length;
 
         for (int i = 0; i < scores.length; i++) {
-            if (scores[i] >= threshold) {
+            if (scores[i] >= (threshold)/size) {
                 fraudLabel[i] = true;
             } else fraudLabel[i] = false;
         }
@@ -120,7 +156,6 @@ public class Seed {
         return fraudLabel;
     }
 
-    /*based on the data size, it calculates the number of primary frauds*/
     private int fraudNumbers(int size) {
         int result = (int) Math.log1p(size);
         if(result == 0 ) result+=1;
@@ -138,19 +173,17 @@ public class Seed {
         mergeSort(sortedScores,scores);
 
         int[] topK = new int[k];
-        for (int i=0;i<k;i++){
-            topK[i] = sortedScores[i];
-        }
+        System.arraycopy(sortedScores, 0, topK, 0, k);
         return topK;
     }
 
 
-    private void mergeSort(int[] array,double[] scores) {
+    public void mergeSort(int[] array,double[] scores) {
         if (array == null || array.length <= 1) return;
         mergeSort(scores,array, 0, array.length - 1);
     }
 
-    private void mergeSort(double[] scores,int[] array, int start, int end) {
+    public void mergeSort(double[] scores,int[] array, int start, int end) {
         if (end - start <= 50) {
             insertionSort(scores,array, start, end);
             return;
@@ -164,7 +197,7 @@ public class Seed {
         merge(scores,array, start, mid, end);
     }
 
-    private void merge(double[] scores,int[] array, int start, int mid, int end) {
+    public void merge(double[] scores,int[] array, int start, int mid, int end) {
         int n1 = mid - start + 1;
         int n2 = end - mid;
 
@@ -193,7 +226,7 @@ public class Seed {
         }
     }
 
-    private  void insertionSort(double[] scores,int[] array, int start, int end) {
+    public  void insertionSort(double[] scores,int[] array, int start, int end) {
 
         for (int i = start + 1; i <= end; i++) {
             int key = array[i];
@@ -251,7 +284,7 @@ public class Seed {
         Seed seed = new Seed();
 
         double[] v = {1f, 0f, 0f, 0f}; // seed node = 0
-        double[] rank = seed.rank(graph, 40, 0.85f, v);
+        double[] rank = seed.rank(graph, 40, 0.85f, v,0.00001);
 
         System.out.println("Personalized PageRank:");
         for (int i = 0; i < rank.length; i++) {
